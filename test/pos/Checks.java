@@ -1,0 +1,33 @@
+package pos;
+
+import java.nio.file.*;
+import java.util.*;
+
+public final class Checks {
+    private static int count;
+    private static void check(String label, boolean ok) {
+        if (!ok) throw new AssertionError(label);
+        System.out.printf("T%02d PASS  %s%n", ++count, label);
+    }
+
+    interface Action { void run() throws Exception; }
+    static boolean refused(Action f) throws Exception {
+        try { f.run(); return false; } catch (IllegalArgumentException expected) { return true; }
+    }
+
+    public static void main(String[] args) throws Exception {
+        var products = Product.catalogue();
+        var milk = products.get(0);
+        var basket = new Basket();
+        basket.add(milk, 1, 12);
+        basket.add(milk, 1, 12);
+        basket.add(products.get(1), 1, 8);
+        check("Repeated scan and running total", basket.lines().size()==2 && basket.total()==1300);
+        check("Zero quantity", refused(() -> basket.add(milk,0,12)));
+        check("Cumulative stock limit", refused(() -> basket.add(milk,11,12)) && basket.total()==1300);
+        basket.remove("102");
+        check("Remove a line", basket.total()==700);
+        // NEXT
+        System.out.println(count + " checks passed.");
+    }
+}
