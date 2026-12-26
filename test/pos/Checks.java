@@ -45,6 +45,17 @@ public final class Checks {
         check("Stock after sale", reg.ledger.stock("101")==10 && reg.ledger.stock("102")==7);
         check("Double checkout blocked", refused(() -> reg.pay("20")) && reg.ledger.history().size()==1);
         check("Reload after sale", new Ledger(file,products).stock("101")==10);
+        check("Unknown receipt", refused(() -> reg.startReturn("S0999")));
+        reg.startReturn("s0001");
+        check("Item absent from sale", refused(() -> reg.enterReturn("105",1)));
+        var revised = new ArrayList<>(products);
+        revised.set(0, new Product("101","Whole milk",425,12));
+        var repriced = new Register(new Ledger(file,revised));
+        repriced.startReturn("S0001");
+        repriced.enterReturn("101",1);
+        check("Sale price survives repricing", repriced.basket().total()==350);
+        check("Sale and return modes separated", refused(() -> repriced.pay("20")) &&
+              refused(() -> repriced.enterItem("102",1)));
         // NEXT
         System.out.println(count + " checks passed.");
     }

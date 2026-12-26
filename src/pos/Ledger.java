@@ -31,6 +31,20 @@ final class Ledger {
         return units;
     }
 
+    Ticket sale(String id) {
+        return history.stream().filter(t -> t.isSale() && t.id().equalsIgnoreCase(id.trim()))
+            .findFirst().orElseThrow(() -> new IllegalArgumentException("Sale receipt not found."));
+    }
+
+    int remaining(Ticket sale, String sku) {
+        int left = sale.line(sku).qty();
+        for (Ticket t : history)
+            if (t.original().equals(sale.id()))
+                for (Line line : t.lines())
+                    if (line.sku().equals(sku)) left -= line.qty();
+        return left;
+    }
+
     String nextId(boolean sale) {
         long number = history.stream().filter(t -> t.isSale() == sale).count() + 1;
         return (sale ? "S" : "R") + String.format(Locale.ROOT,"%04d",number);
