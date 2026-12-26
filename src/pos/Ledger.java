@@ -53,6 +53,20 @@ final class Ledger {
     void post(Ticket ticket) throws IOException {
         if (!ticket.id().equals(nextId(ticket.isSale())))
             throw new IllegalArgumentException("This receipt is out of sequence.");
+        Set<String> seen = new HashSet<>();
+        for (Line line : ticket.lines()) {
+            if (!seen.add(line.sku())) throw new IllegalArgumentException("Duplicate ticket line.");
+            if (ticket.isSale()) {
+                if (line.qty() > stock(line.sku()) || line.unitPrice() != find(line.sku()).price())
+                    throw new IllegalArgumentException("Check stock or price.");
+            } else {
+                Ticket source = sale(ticket.original());
+                if (!ticket.original().equals(source.id()) ||
+                    line.unitPrice() != source.line(line.sku()).unitPrice() ||
+                    line.qty() > remaining(source, line.sku()))
+                    throw new IllegalArgumentException("Return exceeds the original sale.");
+            }
+        }
         var next = new ArrayList<>(history);
         next.add(ticket);
         file.write(next);

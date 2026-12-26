@@ -32,6 +32,14 @@ final class Register {
         basket.add(ledger.find(sku), quantity, ledger.stock(sku));
     }
 
+    Ticket refund() throws IOException {
+        if (original == null) throw new IllegalArgumentException("Select a sale first.");
+        var result = new Ticket(ledger.nextId(false), original.id(), basket.lines(), basket.total());
+        ledger.post(result);
+        newSale();
+        return result;
+    }
+
     Ticket pay(String amount) throws IOException {
         if (original != null) throw new IllegalArgumentException("A return needs a refund.");
         var sale = new Ticket(ledger.nextId(true), "", basket.lines(), Money.parse(amount));

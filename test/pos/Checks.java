@@ -56,6 +56,24 @@ public final class Checks {
         check("Sale price survives repricing", repriced.basket().total()==350);
         check("Sale and return modes separated", refused(() -> repriced.pay("20")) &&
               refused(() -> repriced.enterItem("102",1)));
+        check("Empty refund", refused(reg::refund));
+        reg.enterReturn("101",1);
+        check("Repeated entry cannot exceed sale", refused(() -> reg.enterReturn("101",2)) &&
+              reg.basket().total()==350);
+        Ticket back = reg.refund();
+        check("Partial refund and net cash", back.id().equals("R0001") && back.original().equals("S0001")
+              && back.cash()==350 && sale.total()-back.cash()==950 && reg.ledger.stock("101")==11);
+        check("Return ID cannot start a return", refused(() -> reg.startReturn("R0001")));
+        reg.startReturn("S0001");
+        check("Cumulative over-return refused", refused(() -> reg.enterReturn("101",2)) &&
+              reg.ledger.history().size()==2 && reg.ledger.stock("101")==11);
+        reg.enterReturn("101",1);
+        reg.enterReturn("102",1);
+        check("Multi-line remainder", reg.refund().total()==950 && reg.ledger.stock("101")==12 &&
+              reg.ledger.stock("102")==8);
+        reg.startReturn("S0001");
+        check("Already fully refunded", refused(() -> reg.enterReturn("102",1)));
+        check("Reload after refunds", new Ledger(file,products).remaining(sale,"101")==0);
         // NEXT
         System.out.println(count + " checks passed.");
     }
