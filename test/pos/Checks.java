@@ -27,6 +27,11 @@ public final class Checks {
         check("Cumulative stock limit", refused(() -> basket.add(milk,11,12)) && basket.total()==1300);
         basket.remove("102");
         check("Remove a line", basket.total()==700);
+        check("Precise cash parsing", Money.parse("3.50")==350 && Money.show(5).equals("0.05"));
+        check("Malformed cash", refused(() -> Money.parse("2.005")) && refused(() -> Money.parse("-1")));
+        check("Empty sale", refused(() -> new Ticket("S0001","",List.of(),2000)));
+        check("Insufficient tender", refused(() -> new Ticket("S0001","",basket.lines(),600)));
+        check("Exact tender", new Ticket("S0001","",basket.lines(),700).change()==0);
         // NEXT
         System.out.println(count + " checks passed.");
     }
