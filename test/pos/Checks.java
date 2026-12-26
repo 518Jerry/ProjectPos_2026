@@ -74,7 +74,22 @@ public final class Checks {
         reg.startReturn("S0001");
         check("Already fully refunded", refused(() -> reg.enterReturn("102",1)));
         check("Reload after refunds", new Ledger(file,products).remaining(sale,"101")==0);
-        // NEXT
+        Path obstacle = tmp.resolve("blocked");
+        Register blocked = new Register(new Ledger(new StoreFile(obstacle.resolve("x")),products));
+        blocked.enterItem("101",1);
+        Files.createFile(obstacle);
+        boolean failed = false;
+        try { blocked.pay("5"); } catch (java.io.IOException ex) { failed=true; }
+        check("Failed write preserves basket and stock", failed && blocked.basket().total()==350 &&
+              blocked.ledger.history().isEmpty() && blocked.ledger.stock("101")==12);
+        reg.newSale();
+        reg.enterItem("102",1);
+        reg.newSale();
+        check("Cancel unposted basket", reg.basket().lines().isEmpty() && reg.ledger.stock("102")==8);
+        check("No second refund without receipt", refused(reg::refund));
+        Files.delete(obstacle);
+        Files.delete(tmp.resolve("till.bin"));
+        Files.delete(tmp);
         System.out.println(count + " checks passed.");
     }
 }
