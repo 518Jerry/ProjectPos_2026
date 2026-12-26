@@ -32,6 +32,19 @@ public final class Checks {
         check("Empty sale", refused(() -> new Ticket("S0001","",List.of(),2000)));
         check("Insufficient tender", refused(() -> new Ticket("S0001","",basket.lines(),600)));
         check("Exact tender", new Ticket("S0001","",basket.lines(),700).change()==0);
+        Path tmp = Files.createTempDirectory("checkout-test-");
+        var file = new StoreFile(tmp.resolve("till.bin"));
+        var reg = new Register(new Ledger(file,products));
+        check("Unknown SKU", refused(() -> reg.enterItem("404",1)));
+        reg.enterItem("101",2);
+        reg.enterItem("102",1);
+        check("Retry after short tender", refused(() -> reg.pay("10")) &&
+              reg.ledger.stock("101")==12 && reg.basket().total()==1300 && reg.ledger.history().isEmpty());
+        Ticket sale = reg.pay("20");
+        check("Receipt and change", sale.id().equals("S0001") && sale.total()==1300 && sale.change()==700);
+        check("Stock after sale", reg.ledger.stock("101")==10 && reg.ledger.stock("102")==7);
+        check("Double checkout blocked", refused(() -> reg.pay("20")) && reg.ledger.history().size()==1);
+        check("Reload after sale", new Ledger(file,products).stock("101")==10);
         // NEXT
         System.out.println(count + " checks passed.");
     }
